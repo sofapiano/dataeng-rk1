@@ -1,0 +1,81 @@
+== Parsed Logical Plan ==
+'Project ['k, 'skill1, 'skill2, 'skill3, 'stack, 'n_vacancies, 'n_salary, 'median_salary, 'min_n_threshold, 'variant_number]
++- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, median_salary#31, stack#32, min_n_threshold#33, 9 AS variant_number#34]
+   +- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, median_salary#31, stack#32, 30 AS min_n_threshold#33]
+      +- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, median_salary#31, concat_ws( + , skill1#15, skill2#16) AS stack#32]
+         +- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, CASE WHEN (n_salary#20L >= cast(30 as bigint)) THEN median_raw#21 ELSE cast(null as double) END AS median_salary#31]
+            +- Aggregate [k#17, skill1#15, skill2#16, skill3#18], [k#17, skill1#15, skill2#16, skill3#18, count(1) AS n_vacancies#19L, count(salary#14) AS n_salary#20L, median(salary#14) AS median_raw#21]
+               +- Project [2 AS k#17, vacancy_id#13L, salary#14, skill1#15, skill2#16,  AS skill3#18]
+                  +- Project [vacancy_id#0L AS vacancy_id#13L, salary#4 AS salary#14, skill#6 AS skill1#15, skill#10 AS skill2#16]
+                     +- Join Inner, ((vacancy_id#0L = vacancy_id#7L) AND (skill#6 < skill#10))
+                        :- SubqueryAlias a
+                        :  +- Project [vacancy_id#0L, salary_for_stats#1 AS salary#4, skill#6]
+                        :     +- Generate explode(skills#2), false, [skill#6]
+                        :        +- Filter (size(skills#2, true) > 0)
+                        :           +- Relation [vacancy_id#0L,salary_for_stats#1,skills#2] parquet
+                        +- SubqueryAlias b
+                           +- Project [vacancy_id#7L, salary_for_stats#8 AS salary#11, skill#10]
+                              +- Generate explode(skills#9), false, [skill#10]
+                                 +- Filter (size(skills#9, true) > 0)
+                                    +- Relation [vacancy_id#7L,salary_for_stats#8,skills#9] parquet
+
+== Analyzed Logical Plan ==
+k: int, skill1: string, skill2: string, skill3: string, stack: string, n_vacancies: bigint, n_salary: bigint, median_salary: double, min_n_threshold: int, variant_number: int
+Project [k#17, skill1#15, skill2#16, skill3#18, stack#32, n_vacancies#19L, n_salary#20L, median_salary#31, min_n_threshold#33, variant_number#34]
++- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, median_salary#31, stack#32, min_n_threshold#33, 9 AS variant_number#34]
+   +- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, median_salary#31, stack#32, 30 AS min_n_threshold#33]
+      +- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, median_salary#31, concat_ws( + , skill1#15, skill2#16) AS stack#32]
+         +- Project [k#17, skill1#15, skill2#16, skill3#18, n_vacancies#19L, n_salary#20L, median_raw#21, CASE WHEN (n_salary#20L >= cast(30 as bigint)) THEN median_raw#21 ELSE cast(null as double) END AS median_salary#31]
+            +- Aggregate [k#17, skill1#15, skill2#16, skill3#18], [k#17, skill1#15, skill2#16, skill3#18, count(1) AS n_vacancies#19L, count(salary#14) AS n_salary#20L, median(salary#14) AS median_raw#21]
+               +- Project [2 AS k#17, vacancy_id#13L, salary#14, skill1#15, skill2#16,  AS skill3#18]
+                  +- Project [vacancy_id#0L AS vacancy_id#13L, salary#4 AS salary#14, skill#6 AS skill1#15, skill#10 AS skill2#16]
+                     +- Join Inner, ((vacancy_id#0L = vacancy_id#7L) AND (skill#6 < skill#10))
+                        :- SubqueryAlias a
+                        :  +- Project [vacancy_id#0L, salary_for_stats#1 AS salary#4, skill#6]
+                        :     +- Generate explode(skills#2), false, [skill#6]
+                        :        +- Filter (size(skills#2, true) > 0)
+                        :           +- Relation [vacancy_id#0L,salary_for_stats#1,skills#2] parquet
+                        +- SubqueryAlias b
+                           +- Project [vacancy_id#7L, salary_for_stats#8 AS salary#11, skill#10]
+                              +- Generate explode(skills#9), false, [skill#10]
+                                 +- Filter (size(skills#9, true) > 0)
+                                    +- Relation [vacancy_id#7L,salary_for_stats#8,skills#9] parquet
+
+== Optimized Logical Plan ==
+Project [2 AS k#17, skill1#15, skill2#16,  AS skill3#18, concat_ws( + , skill1#15, skill2#16) AS stack#32, n_vacancies#19L, n_salary#20L, CASE WHEN (n_salary#20L >= 30) THEN median_raw#21 END AS median_salary#31, 30 AS min_n_threshold#33, 9 AS variant_number#34]
++- Aggregate [2, skill1#15, skill2#16, ], [skill1#15, skill2#16, count(1) AS n_vacancies#19L, count(salary#4) AS n_salary#20L, percentile(salary#4, 0.5, 1, 0, 0, false) AS median_raw#21]
+   +- Project [salary#4, skill#6 AS skill1#15, skill#10 AS skill2#16]
+      +- Join Inner, ((vacancy_id#0L = vacancy_id#7L) AND (skill#6 < skill#10))
+         :- Project [vacancy_id#0L, salary_for_stats#1 AS salary#4, skill#6]
+         :  +- Filter isnotnull(skill#6)
+         :     +- Generate explode(skills#2), [2], false, [skill#6]
+         :        +- Filter ((size(skills#2, true) > 0) AND (isnotnull(skills#2) AND isnotnull(vacancy_id#0L)))
+         :           +- Relation [vacancy_id#0L,salary_for_stats#1,skills#2] parquet
+         +- Filter isnotnull(skill#10)
+            +- Generate explode(skills#9), [1], false, [skill#10]
+               +- Project [vacancy_id#7L, skills#9]
+                  +- Filter ((size(skills#9, true) > 0) AND (isnotnull(skills#9) AND isnotnull(vacancy_id#7L)))
+                     +- Relation [vacancy_id#7L,salary_for_stats#8,skills#9] parquet
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Project [2 AS k#17, skill1#15, skill2#16,  AS skill3#18, concat_ws( + , skill1#15, skill2#16) AS stack#32, n_vacancies#19L, n_salary#20L, CASE WHEN (n_salary#20L >= 30) THEN median_raw#21 END AS median_salary#31, 30 AS min_n_threshold#33, 9 AS variant_number#34]
+   +- ObjectHashAggregate(keys=[2#35, skill1#15, skill2#16, #36], functions=[count(1), count(salary#4), percentile(salary#4, 0.5, 1, 0, 0, false)], output=[skill1#15, skill2#16, n_vacancies#19L, n_salary#20L, median_raw#21])
+      +- Exchange hashpartitioning(2#35, skill1#15, skill2#16, #36, 8), ENSURE_REQUIREMENTS, [plan_id=74]
+         +- ObjectHashAggregate(keys=[2 AS 2#35, skill1#15, skill2#16,  AS #36], functions=[partial_count(1), partial_count(salary#4), partial_percentile(salary#4, 0.5, 1, 0, 0, false)], output=[2#35, skill1#15, skill2#16, #36, count#40L, count#41L, buf#42])
+            +- Project [salary#4, skill#6 AS skill1#15, skill#10 AS skill2#16]
+               +- SortMergeJoin [vacancy_id#0L], [vacancy_id#7L], Inner, (skill#6 < skill#10)
+                  :- Sort [vacancy_id#0L ASC NULLS FIRST], false, 0
+                  :  +- Exchange hashpartitioning(vacancy_id#0L, 8), ENSURE_REQUIREMENTS, [plan_id=66]
+                  :     +- Project [vacancy_id#0L, salary_for_stats#1 AS salary#4, skill#6]
+                  :        +- Filter isnotnull(skill#6)
+                  :           +- Generate explode(skills#2), [vacancy_id#0L, salary_for_stats#1], false, [skill#6]
+                  :              +- Filter (((size(skills#2, true) > 0) AND isnotnull(skills#2)) AND isnotnull(vacancy_id#0L))
+                  :                 +- FileScan parquet [vacancy_id#0L,salary_for_stats#1,skills#2] Batched: true, DataFilters: [(size(skills#2, true) > 0), isnotnull(skills#2), isnotnull(vacancy_id#0L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/D:/VSCode-projects/data-eng/dataeng-lab6/data/staging/rk1_read], PartitionFilters: [], PushedFilters: [IsNotNull(skills), IsNotNull(vacancy_id)], ReadSchema: struct<vacancy_id:bigint,salary_for_stats:double,skills:array<string>>
+                  +- Sort [vacancy_id#7L ASC NULLS FIRST], false, 0
+                     +- Exchange hashpartitioning(vacancy_id#7L, 8), ENSURE_REQUIREMENTS, [plan_id=67]
+                        +- Filter isnotnull(skill#10)
+                           +- Generate explode(skills#9), [vacancy_id#7L], false, [skill#10]
+                              +- Filter (((size(skills#9, true) > 0) AND isnotnull(skills#9)) AND isnotnull(vacancy_id#7L))
+                                 +- FileScan parquet [vacancy_id#7L,skills#9] Batched: true, DataFilters: [(size(skills#9, true) > 0), isnotnull(skills#9), isnotnull(vacancy_id#7L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/D:/VSCode-projects/data-eng/dataeng-lab6/data/staging/rk1_read], PartitionFilters: [], PushedFilters: [IsNotNull(skills), IsNotNull(vacancy_id)], ReadSchema: struct<vacancy_id:bigint,skills:array<string>>
+

@@ -1,0 +1,23 @@
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Project [2 AS k#17, skill1#15, skill2#16,  AS skill3#18, concat_ws( + , skill1#15, skill2#16) AS stack#32, n_vacancies#19L, n_salary#20L, CASE WHEN (n_salary#20L >= 30) THEN median_raw#21 END AS median_salary#31, 30 AS min_n_threshold#33, 9 AS variant_number#34]
+   +- ObjectHashAggregate(keys=[2#35, skill1#15, skill2#16, #36], functions=[count(1), count(salary#4), percentile(salary#4, 0.5, 1, 0, 0, false)])
+      +- Exchange hashpartitioning(2#35, skill1#15, skill2#16, #36, 8), ENSURE_REQUIREMENTS, [plan_id=74]
+         +- ObjectHashAggregate(keys=[2 AS 2#35, skill1#15, skill2#16,  AS #36], functions=[partial_count(1), partial_count(salary#4), partial_percentile(salary#4, 0.5, 1, 0, 0, false)])
+            +- Project [salary#4, skill#6 AS skill1#15, skill#10 AS skill2#16]
+               +- SortMergeJoin [vacancy_id#0L], [vacancy_id#7L], Inner, (skill#6 < skill#10)
+                  :- Sort [vacancy_id#0L ASC NULLS FIRST], false, 0
+                  :  +- Exchange hashpartitioning(vacancy_id#0L, 8), ENSURE_REQUIREMENTS, [plan_id=66]
+                  :     +- Project [vacancy_id#0L, salary_for_stats#1 AS salary#4, skill#6]
+                  :        +- Filter isnotnull(skill#6)
+                  :           +- Generate explode(skills#2), [vacancy_id#0L, salary_for_stats#1], false, [skill#6]
+                  :              +- Filter (((size(skills#2, true) > 0) AND isnotnull(skills#2)) AND isnotnull(vacancy_id#0L))
+                  :                 +- FileScan parquet [vacancy_id#0L,salary_for_stats#1,skills#2] Batched: true, DataFilters: [(size(skills#2, true) > 0), isnotnull(skills#2), isnotnull(vacancy_id#0L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/D:/VSCode-projects/data-eng/dataeng-lab6/data/staging/rk1_read], PartitionFilters: [], PushedFilters: [IsNotNull(skills), IsNotNull(vacancy_id)], ReadSchema: struct<vacancy_id:bigint,salary_for_stats:double,skills:array<string>>
+                  +- Sort [vacancy_id#7L ASC NULLS FIRST], false, 0
+                     +- Exchange hashpartitioning(vacancy_id#7L, 8), ENSURE_REQUIREMENTS, [plan_id=67]
+                        +- Filter isnotnull(skill#10)
+                           +- Generate explode(skills#9), [vacancy_id#7L], false, [skill#10]
+                              +- Filter (((size(skills#9, true) > 0) AND isnotnull(skills#9)) AND isnotnull(vacancy_id#7L))
+                                 +- FileScan parquet [vacancy_id#7L,skills#9] Batched: true, DataFilters: [(size(skills#9, true) > 0), isnotnull(skills#9), isnotnull(vacancy_id#7L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/D:/VSCode-projects/data-eng/dataeng-lab6/data/staging/rk1_read], PartitionFilters: [], PushedFilters: [IsNotNull(skills), IsNotNull(vacancy_id)], ReadSchema: struct<vacancy_id:bigint,skills:array<string>>
+
+

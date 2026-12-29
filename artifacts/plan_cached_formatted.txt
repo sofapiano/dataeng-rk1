@@ -1,0 +1,127 @@
+== Physical Plan ==
+AdaptiveSparkPlan (22)
++- Project (21)
+   +- ObjectHashAggregate (20)
+      +- Exchange (19)
+         +- ObjectHashAggregate (18)
+            +- Project (17)
+               +- SortMergeJoin Inner (16)
+                  :- Sort (10)
+                  :  +- Exchange (9)
+                  :     +- Filter (8)
+                  :        +- InMemoryTableScan (1)
+                  :              +- InMemoryRelation (2)
+                  :                    +- * Project (7)
+                  :                       +- * Generate (6)
+                  :                          +- * Filter (5)
+                  :                             +- * ColumnarToRow (4)
+                  :                                +- Scan parquet  (3)
+                  +- Sort (15)
+                     +- Exchange (14)
+                        +- Filter (13)
+                           +- InMemoryTableScan (11)
+                                 +- InMemoryRelation (12)
+                                       +- * Project (7)
+                                          +- * Generate (6)
+                                             +- * Filter (5)
+                                                +- * ColumnarToRow (4)
+                                                   +- Scan parquet  (3)
+
+
+(1) InMemoryTableScan
+Output [3]: [vacancy_id#0L, salary#63, skill#65]
+Arguments: [vacancy_id#0L, salary#63, skill#65], [isnotnull(vacancy_id#0L), isnotnull(skill#65)]
+
+(2) InMemoryRelation
+Arguments: [vacancy_id#0L, salary#63, skill#65], StorageLevel(disk, memory, deserialized, 1 replicas)
+
+(3) Scan parquet 
+Output [3]: [vacancy_id#0L, salary_for_stats#1, skills#2]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/VSCode-projects/data-eng/dataeng-lab6/data/staging/rk1_read]
+PushedFilters: [IsNotNull(skills)]
+ReadSchema: struct<vacancy_id:bigint,salary_for_stats:double,skills:array<string>>
+
+(4) ColumnarToRow [codegen id : 1]
+Input [3]: [vacancy_id#0L, salary_for_stats#1, skills#2]
+
+(5) Filter [codegen id : 1]
+Input [3]: [vacancy_id#0L, salary_for_stats#1, skills#2]
+Condition : ((size(skills#2, true) > 0) AND isnotnull(skills#2))
+
+(6) Generate [codegen id : 1]
+Input [3]: [vacancy_id#0L, salary_for_stats#1, skills#2]
+Arguments: explode(skills#2), [vacancy_id#0L, salary_for_stats#1], false, [skill#65]
+
+(7) Project [codegen id : 1]
+Output [3]: [vacancy_id#0L, salary_for_stats#1 AS salary#63, skill#65]
+Input [3]: [vacancy_id#0L, salary_for_stats#1, skill#65]
+
+(8) Filter
+Input [3]: [vacancy_id#0L, salary#63, skill#65]
+Condition : (isnotnull(vacancy_id#0L) AND isnotnull(skill#65))
+
+(9) Exchange
+Input [3]: [vacancy_id#0L, salary#63, skill#65]
+Arguments: hashpartitioning(vacancy_id#0L, 8), ENSURE_REQUIREMENTS, [plan_id=409]
+
+(10) Sort
+Input [3]: [vacancy_id#0L, salary#63, skill#65]
+Arguments: [vacancy_id#0L ASC NULLS FIRST], false, 0
+
+(11) InMemoryTableScan
+Output [2]: [vacancy_id#163L, skill#166]
+Arguments: [vacancy_id#163L, skill#166], [isnotnull(vacancy_id#163L), isnotnull(skill#166)]
+
+(12) InMemoryRelation
+Arguments: [vacancy_id#163L, salary#167, skill#166], StorageLevel(disk, memory, deserialized, 1 replicas)
+
+(13) Filter
+Input [2]: [vacancy_id#163L, skill#166]
+Condition : (isnotnull(vacancy_id#163L) AND isnotnull(skill#166))
+
+(14) Exchange
+Input [2]: [vacancy_id#163L, skill#166]
+Arguments: hashpartitioning(vacancy_id#163L, 8), ENSURE_REQUIREMENTS, [plan_id=410]
+
+(15) Sort
+Input [2]: [vacancy_id#163L, skill#166]
+Arguments: [vacancy_id#163L ASC NULLS FIRST], false, 0
+
+(16) SortMergeJoin
+Left keys [1]: [vacancy_id#0L]
+Right keys [1]: [vacancy_id#163L]
+Join type: Inner
+Join condition: (skill#65 < skill#166)
+
+(17) Project
+Output [3]: [salary#63, skill#65 AS skill1#171, skill#166 AS skill2#172]
+Input [5]: [vacancy_id#0L, salary#63, skill#65, vacancy_id#163L, skill#166]
+
+(18) ObjectHashAggregate
+Input [3]: [salary#63, skill1#171, skill2#172]
+Keys [4]: [2 AS 2#281, skill1#171, skill2#172,  AS #282]
+Functions [3]: [partial_count(1), partial_count(salary#63), partial_percentile(salary#63, 0.5, 1, 0, 0, false)]
+Aggregate Attributes [3]: [count#283L, count#284L, buf#285]
+Results [7]: [2#281, skill1#171, skill2#172, #282, count#286L, count#287L, buf#288]
+
+(19) Exchange
+Input [7]: [2#281, skill1#171, skill2#172, #282, count#286L, count#287L, buf#288]
+Arguments: hashpartitioning(2#281, skill1#171, skill2#172, #282, 8), ENSURE_REQUIREMENTS, [plan_id=417]
+
+(20) ObjectHashAggregate
+Input [7]: [2#281, skill1#171, skill2#172, #282, count#286L, count#287L, buf#288]
+Keys [4]: [2#281, skill1#171, skill2#172, #282]
+Functions [3]: [count(1), count(salary#63), percentile(salary#63, 0.5, 1, 0, 0, false)]
+Aggregate Attributes [3]: [count(1)#184L, count(salary#63)#185L, percentile(salary#63, 0.5, 1, 0, 0, false)#186]
+Results [5]: [skill1#171, skill2#172, count(1)#184L AS n_vacancies#175L, count(salary#63)#185L AS n_salary#176L, percentile(salary#63, 0.5, 1, 0, 0, false)#186 AS median_raw#177]
+
+(21) Project
+Output [10]: [2 AS k#173, skill1#171, skill2#172,  AS skill3#174, concat_ws( + , skill1#171, skill2#172) AS stack#188, n_vacancies#175L, n_salary#176L, CASE WHEN (n_salary#176L >= 30) THEN median_raw#177 END AS median_salary#187, 30 AS min_n_threshold#189, 9 AS variant_number#190]
+Input [5]: [skill1#171, skill2#172, n_vacancies#175L, n_salary#176L, median_raw#177]
+
+(22) AdaptiveSparkPlan
+Output [10]: [k#173, skill1#171, skill2#172, skill3#174, stack#188, n_vacancies#175L, n_salary#176L, median_salary#187, min_n_threshold#189, variant_number#190]
+Arguments: isFinalPlan=false
+
+
